@@ -62,11 +62,11 @@
             <div class="flex flex-wrap items-center gap-2 mb-2.5">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                Version 5.0 · VDV 300 / IBIS
+                Version 5.2 · VDV 300 / IBIS
               </span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Hex · Klartext (&lt;XX&gt;) · TX/RX (\XX)
+                Hex · Klartext (&lt;XX&gt;) · TX/RX (\XX) · IBIS-Hex
               </span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
@@ -175,6 +175,22 @@
               <!-- Checkboxen -->
               <div class="space-y-2 pt-1">
                 <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input id="fixIbisHexLength" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
+                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                    <strong class="font-medium text-slate-800 dark:text-slate-100">DS021a (aL) Länge in VDV-300 IBIS-Hex</strong><br>
+                    <span class="text-slate-400 dark:text-slate-500">Wandelt Standard-Hex A–F (z. B. 2B, 3F) in IBIS-Hex :;&lt;=&gt;? (2;, 3?) inkl. XOR</span>
+                  </span>
+                </label>
+
+                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input id="enforceBaudTiming" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
+                  <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                    <strong class="font-medium text-slate-800 dark:text-slate-100">1200-Baud IBIS-Sendeabstand einhalten</strong><br>
+                    <span class="text-slate-400 dark:text-slate-500">Verhindert Kollisionen („Reaktion: ungültig“) bei langen Telegrammen</span>
+                  </span>
+                </label>
+
+                <label class="flex items-start gap-2.5 cursor-pointer select-none">
                   <input id="convertUmlautsToDin" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
                   <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
                     <strong class="font-medium text-slate-800 dark:text-slate-100">Umlaute in DIN 66003 wandeln</strong><br>
@@ -185,8 +201,8 @@
                 <label class="flex items-start gap-2.5 cursor-pointer select-none">
                   <input id="autoFixCrc" type="checkbox" class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
                   <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                    <strong class="font-medium text-slate-800 dark:text-slate-100">Prüfsumme auto-reparieren</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Berechnet fehlerhafte XOR-Prüfzeichen im Hex-Log neu</span>
+                    <strong class="font-medium text-slate-800 dark:text-slate-100">Prüfsumme auto-reparieren (nur Hex-Logs)</strong><br>
+                    <span class="text-slate-400 dark:text-slate-500">Optional: überschreibt defekte XOR-Prüfzeichen in Hex-Logs</span>
                   </span>
                 </label>
 
@@ -194,7 +210,7 @@
                   <input id="markErrorsInCsv" type="checkbox" checked class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
                   <span class="text-xs text-slate-600 dark:text-slate-300 leading-snug">
                     <strong class="font-medium text-slate-800 dark:text-slate-100">Fehler-Flag in CSV setzen</strong><br>
-                    <span class="text-slate-400 dark:text-slate-500">Setzt „X“ in Spalte 5 nur bei echtem CRC-/CR-Fehler</span>
+                    <span class="text-slate-400 dark:text-slate-500">Setzt „X“ in Spalte 5 nur bei echtem CRC-/CR-/Syntax-Fehler</span>
                   </span>
                 </label>
               </div>
@@ -478,6 +494,8 @@
         inputFormatMode: document.getElementById('inputFormatMode'),
         txRxMode: document.getElementById('txRxMode'),
         timestampMode: document.getElementById('timestampMode'),
+        fixIbisHexLength: document.getElementById('fixIbisHexLength'),
+        enforceBaudTiming: document.getElementById('enforceBaudTiming'),
         convertUmlautsToDin: document.getElementById('convertUmlautsToDin'),
         autoFixCrc: document.getElementById('autoFixCrc'),
         markErrorsInCsv: document.getElementById('markErrorsInCsv'),
@@ -561,6 +579,68 @@
       /** Formatiert ein Byte als 2-stelligen Großbuchstaben-Hexwert */
       function toHexByte(b) {
         return (b & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+      }
+
+      /**
+       * Kodiert eine Zahl (0..255) als 2-Byte VDV-300 IBIS-Hex:
+       * Ziffern 0..9 = 0x30..0x39 ('0'..'9')
+       * Ziffern 10..15 = 0x3A..0x3F (':' ';' '<' '=' '>' '?') statt 'A'..'F'
+       */
+      function toVdvIbisHexPair(lenValue) {
+        const clamped = Math.max(0, Math.min(255, lenValue));
+        return [
+          0x30 + ((clamped >> 4) & 0x0F),
+          0x30 + (clamped & 0x0F)
+        ];
+      }
+
+      /**
+       * Prüft und korrigiert bei DS021a (aL) das 2-Byte-Längenfeld (Bytes 3 & 4).
+       * In VDV 300 muss die Länge in IBIS-Hex (:;<=>? statt A-F) vorliegen und
+       * exakt der Byte-Anzahl ab Index 5 bis vor <CR> entsprechen.
+       */
+      function validateAndFixDs021aLength(bytes, allowFix) {
+        if (bytes.length < 7 || bytes[0] !== 0x61 || bytes[1] !== 0x4C || bytes[bytes.length - 2] !== 0x0D) {
+          return { checked: false, valid: true, fixed: false, info: '' };
+        }
+
+        const dataLen = (bytes.length - 2) - 5;
+        if (dataLen < 0 || dataLen > 255) {
+          return { checked: true, valid: false, fixed: false, info: `DS021a Nutzdatenlänge ${dataLen} außerhalb 0..255` };
+        }
+
+        const [expHi, expLo] = toVdvIbisHexPair(dataLen);
+        const origHi = bytes[3];
+        const origLo = bytes[4];
+        const origStr = String.fromCharCode(origHi, origLo);
+        const expStr = String.fromCharCode(expHi, expLo);
+
+        const isValidIbisHexRange = (origHi >= 0x30 && origHi <= 0x3F) && (origLo >= 0x30 && origLo <= 0x3F);
+        const matchesLength = (origHi === expHi && origLo === expLo);
+
+        if (isValidIbisHexRange && matchesLength) {
+          return { checked: true, valid: true, fixed: false, info: `Länge ${expStr} (${dataLen} Bytes) VDV-300 OK` };
+        }
+
+        if (allowFix) {
+          bytes[3] = expHi;
+          bytes[4] = expLo;
+          // Prüfsumme (letztes Byte) nach Änderung der Längenbytes zwingend neu berechnen
+          bytes[bytes.length - 1] = calculateVdvChecksum(bytes.slice(0, bytes.length - 1));
+          return {
+            checked: true,
+            valid: true,
+            fixed: true,
+            info: `DS021a Länge korrigiert: "${origStr}" ➔ "${expStr}" (${dataLen} Bytes, IBIS-Hex)`
+          };
+        }
+
+        return {
+          checked: true,
+          valid: false,
+          fixed: false,
+          info: `DS021a Längenfeld "${origStr}" ungültig (erwartet IBIS-Hex "${expStr}" für ${dataLen} Bytes)`
+        };
       }
 
       /** Berechnet die VDV-300-XOR-Prüfsumme über alle Bytes bis inkl. <CR> */
@@ -708,9 +788,7 @@
         return null;
       }
 
-      /**
-       * Ergänzt fehlendes <CR> (0x0D) und die VDV-300-XOR-Prüfsumme am Ende eines Byte-Arrays.
-       */
+      /** Ergänzt fehlendes <CR> (0x0D) und die VDV-300-XOR-Prüfsumme am Ende eines Byte-Arrays. */
       function finalizeFrameBytes(bytes) {
         let generatedFrame = false;
         if (bytes.length >= 2 && bytes[bytes.length - 2] === 0x0D) {
@@ -729,19 +807,16 @@
       /**
        * Parst eine PAPIS / [IBI] TX/RX-Log-Zeile:
        * Beispiel: *04 190414-25928 [IBI] TX:'aL833\0301\04Viganello, S. Siro \05405;409;461\061843'
-       * Hinweis: "\XX" (Backslash + 2 Hex-Ziffern) wird exakt als Byte 0xXX interpretiert.
-       * Nicht-Telegramm-Zeilen (Kommentare, RX TOUT, ROUTE START/END, TFT ready!) liefern null.
        */
       function parseTxRxLineToBytes(rawLine, convertUmlauts) {
         const match = rawLine.match(/\b(TX|RX)\s*:\s*'(.*)'\s*$/);
         if (!match) return null;
 
-        const dirToken = match[1].toUpperCase(); // 'TX' oder 'RX'
+        const dirToken = match[1].toUpperCase();
         const payload = match[2];
         if (!payload) return null;
 
         const bytes = [];
-        // Erkennt \xXX, \XX (2-stellige Hex-Escapes wie \03, \04, \05, \06, \01) sowie <XX>-Tags falls gemischt
         const escapeRegex = /\\(?:x([0-9A-Fa-f]{2})|([0-9A-Fa-f]{2}))|<(?:(?:\$|0x)?([0-9A-Fa-f]{2})|(NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|TAB|LF|VT|FF|CR|SO|SI|ESC|DEL))>/gi;
         let lastIndex = 0;
         let m;
@@ -795,7 +870,6 @@
           return null;
         }
 
-        // Optionales Datum + Zeitstempel am Zeilenanfang abtrennen
         const tsMatch = leadingTrimmed.match(/^(?:(?:\d{4}[\/.-]\d{2}[\/.-]\d{2}|\d{2}\.\d{2}\.\d{4})\s+)?(?:\d{2}:\d{2}:\d{2}(?:[.,]\d{1,3})?)\s+(.+)$/);
         const payload = tsMatch ? tsMatch[1] : leadingTrimmed;
         if (!payload) return null;
@@ -926,7 +1000,6 @@
           } else if (b === 0x03 || b === 0x04 || b === 0x05 || b === 0x06 || b === 0x07) {
             out += ' · ';
           } else if (b === 0x01 && i + 1 < endIdx && bytes[i + 1] === 0x25) {
-            // IBIS-Sondersequenz \01% -> à (z. B. Università)
             out += 'à';
             i++;
           } else if (b < 0x20 || b === 0x7F) {
@@ -951,6 +1024,8 @@
           const activeFormat = selectedFormatMode === 'auto' ? detectLogFormat(lines) : selectedFormatMode;
           const txRxMode = el.txRxMode.value;
           const timestampMode = el.timestampMode.value;
+          const fixIbisHexLength = el.fixIbisHexLength.checked;
+          const enforceBaudTiming = el.enforceBaudTiming.checked;
           const convertUmlauts = el.convertUmlautsToDin.checked;
           const autoFixCrc = el.autoFixCrc.checked;
           const markErrorsInCsv = el.markErrorsInCsv.checked;
@@ -962,12 +1037,17 @@
           let validCount = 0;
           let errorCount = 0;
           let fixedCount = 0;
+          let ibisHexFixedCount = 0;
+          let timingAdjustedCount = 0;
           let generatedFrameCount = 0;
 
           let rowIndex = 1;
           let lastTickMs = null;
           let lastPapisCounter = null;
           let lastMasterTickMs = null;
+          let prevByteLength = 0;
+          let prevExpectsReply = false;
+          let prevDirection = 'M';
           const fallbackStartMs = 8 * 3600 * 1000; // 08:00:00.000
 
           for (let i = 0; i < lines.length; i++) {
@@ -1034,12 +1114,16 @@
 
             if (generatedFrame) generatedFrameCount++;
 
+            // DS021a (aL) IBIS-Hex Längenfeld prüfen und bei Bedarf automatisch korrigieren
+            const ds021aCheck = validateAndFixDs021aLength(bytes, fixIbisHexLength);
+            if (ds021aCheck.fixed) ibisHexFixedCount++;
+
             // VDV-300-Validierung: Vorletztes Byte muss 0x0D (<CR>) sein, letztes Byte = XOR-Prüfsumme
             const hasCrBeforeChecksum = bytes[bytes.length - 2] === 0x0D;
             const actualCrc = bytes[bytes.length - 1];
             const expectedCrc = calculateVdvChecksum(bytes.slice(0, bytes.length - 1));
             let crcValid = hasCrBeforeChecksum && (actualCrc === expectedCrc);
-            let wasFixed = false;
+            let wasFixed = ds021aCheck.fixed;
 
             if (!crcValid && hasCrBeforeChecksum && autoFixCrc) {
               bytes[bytes.length - 1] = expectedCrc;
@@ -1048,7 +1132,8 @@
               fixedCount++;
             }
 
-            if (crcValid) validCount++;
+            const syntaxValid = crcValid && ds021aCheck.valid;
+            if (syntaxValid) validCount++;
             else errorCount++;
 
             // Exaktes 8-Bit-Telegramm für Spalte 6 erzeugen!
@@ -1070,7 +1155,6 @@
               if (lastTickMs !== null && lastPapisCounter !== null) {
                 const deltaMs = (tsInfo.papisTick - lastPapisCounter + 65536) % 65536;
                 const candidate = lastTickMs + deltaMs;
-                // Falls Wanduhr-Zeit nahe am Zähler liegt (< 3 Sek. Abweichung), exaktes Delta verwenden
                 if (Math.abs(candidate - tsInfo.ms) <= 3500 && deltaMs < 60000) {
                   computedLogMs = candidate;
                 } else {
@@ -1102,6 +1186,19 @@
                 tickMs = lastTickMs === null ? fallbackStartMs : lastTickMs + 250;
               }
             }
+
+            // 1200-Baud IBIS-Sendezeit-Schutz (7E2 = 11 Bit/Byte => ~9,17 ms/Byte + Antwortzeit)
+            if (enforceBaudTiming && lastTickMs !== null && prevByteLength > 0) {
+              const wireDurationMs = Math.ceil((prevByteLength * 11000) / 1200);
+              const safetyGapMs = (direction === 'S')
+                ? 5
+                : (prevDirection === 'M' && prevExpectsReply ? 180 : 60);
+              const minNextTickMs = lastTickMs + wireDurationMs + safetyGapMs;
+              if (tickMs < minNextTickMs) {
+                tickMs = minNextTickMs;
+                timingAdjustedCount++;
+              }
+            }
             lastTickMs = tickMs;
 
             // Reaktionszeit für Slave-Antworten berechnen (Spalte 4)
@@ -1115,13 +1212,16 @@
 
             // Telegramm-Typ bestimmen
             const tInfo = getTelegramInfo(exactRawString, direction);
+            prevByteLength = bytes.length;
+            prevExpectsReply = tInfo.expectsReply;
+            prevDirection = direction;
 
             // WBMonitor .PRO.CSV Spaltenaufbau (10 Spalten, Semikolon-getrennt)
             const col1 = `"${direction}"`;
             const col2 = `"${rowIndex}"`;
             const col3 = `"${tickMs}"`;
             const col4 = `"${reactionTimeStr}"`;
-            const col5 = (!crcValid && markErrorsInCsv) ? '"X"' : '""';
+            const col5 = (!syntaxValid && markErrorsInCsv) ? '"X"' : '""';
             const col6 = escapeCsv(exactRawString);
             const col7 = escapeCsv(formattedHex);
             const col8 = `"${tInfo.id}"`;
@@ -1148,11 +1248,13 @@
               actualCrc: bytes[bytes.length - 1],
               originalCrc: actualCrc,
               expectedCrc,
-              crcValid,
+              crcValid: syntaxValid,
+              rawCrcValid: crcValid,
+              ds021aCheck,
               wasFixed,
               generatedFrame,
               decodedText,
-              wbHtml: renderWbMonitorHtml(bytes, !crcValid),
+              wbHtml: renderWbMonitorHtml(bytes, !syntaxValid),
               searchIndex: `${rowIndex} ${direction} ${tInfo.id} ${tInfo.prefix} ${tInfo.desc} ${decodedText} ${formattedHex}`.toLowerCase()
             });
 
@@ -1175,14 +1277,19 @@
           // Format-Badge aktualisieren
           el.detectedFormatBadge.classList.remove('hidden');
           if (activeFormat === 'txrx') {
-            const rxHint = skippedRxCount > 0 ? ` · ${skippedRxCount}× RX ausgeblendet` : ' · inkl. RX (S)';
-            el.detectedFormatText.textContent = `PAPIS / [IBI] TX/RX-Log${rxHint}`;
+            const extras = [];
+            if (skippedRxCount > 0) extras.push(`${skippedRxCount}× RX gefiltert`);
+            if (ibisHexFixedCount > 0) extras.push(`${ibisHexFixedCount}× IBIS-Hex korrigiert`);
+            if (timingAdjustedCount > 0) extras.push(`${timingAdjustedCount}× Timing geschützt`);
+            el.detectedFormatText.textContent = `PAPIS / [IBI] TX/RX-Log${extras.length ? ' · ' + extras.join(' · ') : ''}`;
           } else if (activeFormat === 'ascii') {
             el.detectedFormatText.textContent = generatedFrameCount > 0
               ? `Klartext-Log · ${generatedFrameCount.toLocaleString('de-DE')}× <CR>+XOR ergänzt`
               : 'Klartext-Log erkannt';
           } else {
-            el.detectedFormatText.textContent = 'Hex-Log erkannt';
+            el.detectedFormatText.textContent = ibisHexFixedCount > 0
+              ? `Hex-Log · ${ibisHexFixedCount}× DS021a IBIS-Hex korrigiert`
+              : 'Hex-Log erkannt';
           }
 
           // Binär-Check
@@ -1197,7 +1304,7 @@
           }
 
           el.rowInspector.classList.add('hidden');
-          updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount);
+          updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount, ibisHexFixedCount, timingAdjustedCount);
           renderTypeFilters();
           applyFiltersAndRender();
 
@@ -1212,7 +1319,7 @@
       // =========================================================================
       // 6. UI-Rendering (KPIs, Filter-Pills, Tabelle, Inspektor)
       // =========================================================================
-      function updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount = 0) {
+      function updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount = 0, ibisHexFixedCount = 0, timingAdjustedCount = 0) {
         const rows = state.parsedRows;
         el.resultsSection.classList.remove('hidden');
         el.downloadBtn.disabled = false;
@@ -1228,32 +1335,31 @@
         el.statSkipped.textContent = skipParts.join(' · ');
 
         el.statValid.textContent = validCount.toLocaleString('de-DE');
-        if (generatedFrameCount > 0) {
-          el.statFixed.textContent = `${generatedFrameCount.toLocaleString('de-DE')}× <CR>+XOR berechnet`;
-        } else {
-          el.statFixed.textContent = fixedCount > 0 ? `${fixedCount} auto-repariert` : '100% gültige Struktur';
-        }
+        const fixNotes = [];
+        if (ibisHexFixedCount > 0) fixNotes.push(`${ibisHexFixedCount}× IBIS-Hex`);
+        if (timingAdjustedCount > 0) fixNotes.push(`${timingAdjustedCount}× Timing`);
+        if (generatedFrameCount > 0) fixNotes.push(`${generatedFrameCount}× <CR>+XOR`);
+        if (fixedCount > 0) fixNotes.push(`${fixedCount}× CRC-Fix`);
+        el.statFixed.textContent = fixNotes.length > 0 ? fixNotes.join(' · ') : '100% gültige Struktur';
 
         el.statErrors.textContent = errorCount.toLocaleString('de-DE');
         if (errorCount > 0) {
-          el.statErrorCard.className = 'bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/70 rounded-2xl p-4 transition-colors';
+          el.statErrorCard.className = 'bg-rose-50/80 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900/70 rounded-2xl p-4 transition-colors';
           el.statErrors.className = 'text-2xl font-bold text-rose-700 dark:text-rose-300 mt-1 font-mono';
-          el.statErrorSub.textContent = 'Prüfsumme oder <CR> fehlerhaft';
-          el.statErrorSub.className = 'text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-0.5';
+          el.statErrorSub.textContent = 'Prüfe markierte Zeilen';
         } else {
           el.statErrorCard.className = 'bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4 transition-colors';
           el.statErrors.className = 'text-2xl font-bold text-slate-900 dark:text-white mt-1 font-mono';
           el.statErrorSub.textContent = 'Keine Protokollfehler';
-          el.statErrorSub.className = 'text-[11px] text-slate-400 mt-0.5';
         }
 
-        const firstMs = rows[0].tickMs;
-        const lastMs = rows[rows.length - 1].tickMs;
-        el.statTimeRange.textContent = `${formatMsToTime(firstMs)} – ${formatMsToTime(lastMs)}`;
-        const durSec = Math.max(0, Math.round((lastMs - firstMs) / 1000));
+        const firstTick = rows[0].tickMs;
+        const lastTick = rows[rows.length - 1].tickMs;
+        el.statTimeRange.textContent = `${formatMsToTime(firstTick)} – ${formatMsToTime(lastTick)}`;
+        const durSec = Math.max(0, Math.round((lastTick - firstTick) / 1000));
         const mins = Math.floor(durSec / 60);
         const secs = durSec % 60;
-        el.statDuration.textContent = mins > 0 ? `Dauer: ${mins} Min. ${secs} Sek.` : `Dauer: ${secs} Sek.`;
+        el.statDuration.textContent = mins > 0 ? `Dauer: ${mins} Min. ${secs} s` : `Dauer: ${secs} s`;
       }
 
       function renderTypeFilters() {
@@ -1369,12 +1475,16 @@
         el.inspectorDecoded.textContent = row.decodedText || '(Keine druckbaren Nutzdaten)';
 
         if (row.crcValid) {
-          const extraNote = row.generatedFrame
-            ? ' (automatisch mit <CR> + XOR ergänzt)'
-            : (row.wasFixed ? ` (repariert von 0x${toHexByte(row.originalCrc)})` : '');
-          el.inspectorCrc.innerHTML = `<span class="text-emerald-400 font-semibold">Gültig</span> · &lt;CR&gt; (0x0D) vorhanden · Prüfzeichen: <span class="text-sky-300">0x${toHexByte(row.actualCrc)}</span>${extraNote}`;
+          const notes = [];
+          if (row.ds021aCheck && row.ds021aCheck.checked) notes.push(row.ds021aCheck.info);
+          if (row.generatedFrame) notes.push('<CR> + XOR automatisch ergänzt');
+          else if (row.wasFixed && !row.ds021aCheck.fixed) notes.push(`CRC repariert von 0x${toHexByte(row.originalCrc)}`);
+          const extraText = notes.length ? ` · ${escapeHtml(notes.join(' · '))}` : '';
+          el.inspectorCrc.innerHTML = `<span class="text-emerald-400 font-semibold">Gültig</span> · &lt;CR&gt; (0x0D) vorhanden · Prüfzeichen: <span class="text-sky-300">0x${toHexByte(row.actualCrc)}</span>${extraText}`;
         } else if (!row.hasCrBeforeChecksum) {
           el.inspectorCrc.innerHTML = `<span class="text-rose-400 font-semibold">Framing-Fehler</span> · Vorletztes Byte ist 0x${toHexByte(row.bytes[row.bytes.length - 2])} statt &lt;CR&gt; (0x0D)`;
+        } else if (row.ds021aCheck && !row.ds021aCheck.valid) {
+          el.inspectorCrc.innerHTML = `<span class="text-rose-400 font-semibold">VDV-300 Syntax-Fehler</span> · ${escapeHtml(row.ds021aCheck.info)}`;
         } else {
           el.inspectorCrc.innerHTML = `<span class="text-rose-400 font-semibold">CRC-Fehler</span> · Ist: 0x${toHexByte(row.actualCrc)}, Erwartet: <span class="text-emerald-400">0x${toHexByte(row.expectedCrc)}</span>`;
         }
@@ -1389,7 +1499,6 @@
         if (!file) return;
         state.originalFileName = file.name;
 
-        // Liest als ArrayBuffer und erkennt UTF-8 automatisch (Fallback: Windows-1252)
         const reader = new FileReader();
         reader.onload = (e) => {
           const buffer = e.target.result;
@@ -1421,10 +1530,12 @@
           lines.push('*04 190413-24842 [IBI] TX ROUTE START (27)');
           lines.push("*04 190414-25449 [IBI] TX:'aL803\\03S0'");
           lines.push("*04 190414-25627 [IBI] RX:'a0'");
-          lines.push("*04 190414-25928 [IBI] TX:'aL833\\0301\\04Viganello, S. Siro \\05405;409;461\\061843'");
+          lines.push("*04 190414-25928 [IBI] TX:'aL833\\0301\\04Viganello, S. Siro            \\05405;409;461\\061843'");
           lines.push("*04 190415-26535 [IBI] RX:'a0'");
-          lines.push("*04 190422-33342 [IBI] TX:'aL83F\\0306\\04Lugano, Universit\\01% \\05405;406;407;441;461;462\\061848'");
-          lines.push("*04 190423-34058 [IBI] RX:'a0'");
+          lines.push("*04 190435-45973 [IBI] TX:'aL82B\\0315\\04Massagno, Santa Lucia         \\05405\\061902'");
+          lines.push("*04 190435-46357 [IBI] RX:'a6'");
+          lines.push("*04 190437-48141 [IBI] TX:'aL83F\\0317\\04Massagno, Praccio             \\05405;422;442;443;445;474\\061905'");
+          lines.push("*04 190438-48590 [IBI] TX:'aL83F\\0317\\04Massagno, Praccio             \\05405;422;442;443;445;474\\061905'");
           lines.push("*04 190452-62832 [IBI] TX:'aL803\\0399'");
           lines.push("*04 190452-63109 [IBI] RX:'a0'");
           lines.push('*04 190452-63109 [IBI] TX ROUTE END [99,28]');
@@ -1482,7 +1593,6 @@
       function downloadProCsv() {
         if (!state.csvContent) return;
         try {
-          // Exakte 8-Bit-Ausgabe ohne UTF-8-Multibyte-Konvertierung
           const bytes = new Uint8Array(state.csvContent.length);
           for (let i = 0; i < state.csvContent.length; i++) {
             bytes[i] = state.csvContent.charCodeAt(i) & 0xFF;
@@ -1583,7 +1693,7 @@
       });
 
       // Optionen live neu berechnen, wenn bereits ein Log geladen ist
-      [el.inputFormatMode, el.txRxMode, el.timestampMode, el.convertUmlautsToDin, el.autoFixCrc, el.markErrorsInCsv].forEach((ctrl) => {
+      [el.inputFormatMode, el.txRxMode, el.timestampMode, el.fixIbisHexLength, el.enforceBaudTiming, el.convertUmlautsToDin, el.autoFixCrc, el.markErrorsInCsv].forEach((ctrl) => {
         ctrl.addEventListener('change', () => {
           if (state.rawInputText) {
             processLog(state.rawInputText);
