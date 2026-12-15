@@ -62,11 +62,11 @@
             <div class="flex flex-wrap items-center gap-2 mb-2.5">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                Version 5.2 · VDV 300 / IBIS
+                Version 5.3 · VDV 300 / IBIS
               </span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Hex · Klartext (&lt;XX&gt;) · TX/RX (\XX) · IBIS-Hex
+                Hex · Klartext (&lt;XX&gt;) · TX/RX (\XX) · Adress-Wechsel
               </span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
@@ -170,6 +170,67 @@
                   <option value="fixed_250">Fester Takt: +250 ms pro Telegramm</option>
                   <option value="fixed_500">Fester Takt: +500 ms pro Telegramm</option>
                 </select>
+              </div>
+
+              <!-- IBIS-Adressierung wechseln -->
+              <div class="p-3 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">IBIS-Adressierung wechseln</span>
+                  <span id="detectedAddressesHint" class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 truncate"></span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="space-y-1">
+                    <label for="addrSourceSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Von Adresse</label>
+                    <select id="addrSourceSelect" class="w-full rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-mono px-2.5 py-1.5 outline-none focus:border-indigo-500">
+                      <option value="none" selected>Original lassen</option>
+                      <option value="all">Alle Adressen</option>
+                      <option value="0">0</option>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                      <option value="6">6</option>
+                      <option value="7">7</option>
+                      <option value="8">8</option>
+                      <option value="9">9</option>
+                      <option value="10">10 (: / A)</option>
+                      <option value="11">11 (; / B)</option>
+                      <option value="12">12 (&lt; / C)</option>
+                      <option value="13">13 (= / D)</option>
+                      <option value="14">14 (&gt; / E)</option>
+                      <option value="15">15 (? / F)</option>
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="addrTargetSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Auf Adresse (VDV)</label>
+                    <select id="addrTargetSelect" disabled class="w-full rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-mono px-2.5 py-1.5 outline-none focus:border-indigo-500 disabled:opacity-45 disabled:cursor-not-allowed">
+                      <option value="0">0</option>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4" selected>4</option>
+                      <option value="5">5</option>
+                      <option value="6">6</option>
+                      <option value="7">7</option>
+                      <option value="8">8</option>
+                      <option value="9">9</option>
+                      <option value="10">10 (:)</option>
+                      <option value="11">11 (;)</option>
+                      <option value="12">12 (&lt;)</option>
+                      <option value="13">13 (=)</option>
+                      <option value="14">14 (&gt;)</option>
+                      <option value="15">15 (?)</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="addrScopeGroup" class="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[11px] text-slate-600 dark:text-slate-300 opacity-50 transition-opacity">
+                  <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="addrScopeA" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500"> <span class="font-mono">a</span> (020)</label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="addrScopeAA" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500"> <span class="font-mono">aA</span> (021)</label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="addrScopeAL" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500"> <span class="font-mono">aL</span> (021a)</label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="addrScopeAX" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500"> <span class="font-mono">aX</span> (021c)</label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="addrScopeBFS" type="checkbox" class="rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500"> <span class="font-mono">bF/bS</span></label>
+                </div>
               </div>
 
               <!-- Checkboxen -->
@@ -494,6 +555,15 @@
         inputFormatMode: document.getElementById('inputFormatMode'),
         txRxMode: document.getElementById('txRxMode'),
         timestampMode: document.getElementById('timestampMode'),
+        addrSourceSelect: document.getElementById('addrSourceSelect'),
+        addrTargetSelect: document.getElementById('addrTargetSelect'),
+        addrScopeGroup: document.getElementById('addrScopeGroup'),
+        addrScopeA: document.getElementById('addrScopeA'),
+        addrScopeAA: document.getElementById('addrScopeAA'),
+        addrScopeAL: document.getElementById('addrScopeAL'),
+        addrScopeAX: document.getElementById('addrScopeAX'),
+        addrScopeBFS: document.getElementById('addrScopeBFS'),
+        detectedAddressesHint: document.getElementById('detectedAddressesHint'),
         fixIbisHexLength: document.getElementById('fixIbisHexLength'),
         enforceBaudTiming: document.getElementById('enforceBaudTiming'),
         convertUmlautsToDin: document.getElementById('convertUmlautsToDin'),
@@ -592,6 +662,74 @@
           0x30 + ((clamped >> 4) & 0x0F),
           0x30 + (clamped & 0x0F)
         ];
+      }
+
+      /** Dekodiert ein IBIS-Adressbyte (0..9, VDV-Hex :;<=>? oder A..F) in 0..15 */
+      function decodeIbisAddrNibble(byteVal) {
+        if (byteVal >= 0x30 && byteVal <= 0x3F) return byteVal - 0x30;
+        if (byteVal >= 0x41 && byteVal <= 0x46) return 10 + (byteVal - 0x41);
+        if (byteVal >= 0x61 && byteVal <= 0x66) return 10 + (byteVal - 0x61);
+        return null;
+      }
+
+      /** Formatiert eine IBIS-Adresse (0..15) lesbar inkl. VDV-Zeichen ab 10 */
+      function formatIbisAddrLabel(addrNum) {
+        return addrNum <= 9 ? String(addrNum) : `${addrNum}(${String.fromCharCode(0x30 + addrNum)})`;
+      }
+
+      /** Ermittelt die Position des Adress-Bytes für Master-Telegramme (a, aA, aL, aX, bF/bS) */
+      function getAddressByteInfo(bytes, direction) {
+        if (direction !== 'M' || bytes.length < 4) return null;
+        if (bytes[0] === 0x61 && bytes.length === 4 && bytes[2] === 0x0D) {
+          return { scope: 'a', index: 1 }; // DS020: a<Addr><CR><CRC>
+        }
+        if (bytes[0] === 0x61 && bytes[1] === 0x41 && bytes.length >= 5) {
+          return { scope: 'aA', index: 2 }; // DS021: aA<Addr>...
+        }
+        if (bytes[0] === 0x61 && bytes[1] === 0x4C && bytes.length >= 7) {
+          return { scope: 'aL', index: 2 }; // DS021a: aL<Addr>...
+        }
+        if (bytes[0] === 0x61 && bytes[1] === 0x58 && bytes.length >= 6) {
+          return { scope: 'aX', index: 2 }; // DS021c: aX<Addr>...
+        }
+        if (bytes[0] === 0x62 && (bytes[1] === 0x46 || bytes[1] === 0x53) && bytes.length >= 5) {
+          return { scope: 'bFS', index: 2 }; // DS081/082: bS<Addr> / bF<Addr>
+        }
+        return null;
+      }
+
+      /**
+       * Ersetzt bei passenden Telegrammen das IBIS-Adressbyte (als VDV-300 IBIS-Hex 0..9,:;<=>?)
+       * und passt die XOR-Prüfsumme am Telegrammende exakt mit an.
+       */
+      function applyAddressRemap(bytes, direction, config) {
+        const info = getAddressByteInfo(bytes, direction);
+        if (!info) return { detectedAddr: null, detectedScope: null, changed: false };
+
+        const origByte = bytes[info.index];
+        const origAddr = decodeIbisAddrNibble(origByte);
+        if (origAddr === null) return { detectedAddr: null, detectedScope: info.scope, changed: false };
+
+        const base = { detectedAddr: origAddr, detectedScope: info.scope, changed: false, fromAddr: origAddr, toAddr: origAddr };
+        if (config.sourceMode === 'none' || !config.scopes[info.scope]) return base;
+        if (config.sourceMode !== 'all' && parseInt(config.sourceMode, 10) !== origAddr) return base;
+
+        const targetByte = 0x30 + (config.targetAddr & 0x0F);
+        if (origByte === targetByte) return base;
+
+        bytes[info.index] = targetByte;
+        // XOR-Prüfsumme differentiell aktualisieren: gültige CRCs bleiben 100% gültig
+        if (bytes.length >= 2 && bytes[bytes.length - 2] === 0x0D) {
+          bytes[bytes.length - 1] = (bytes[bytes.length - 1] ^ origByte ^ targetByte) & 0xFF;
+        }
+
+        return {
+          detectedAddr: origAddr,
+          detectedScope: info.scope,
+          changed: true,
+          fromAddr: origAddr,
+          toAddr: config.targetAddr
+        };
       }
 
       /**
@@ -1029,15 +1167,28 @@
           const convertUmlauts = el.convertUmlautsToDin.checked;
           const autoFixCrc = el.autoFixCrc.checked;
           const markErrorsInCsv = el.markErrorsInCsv.checked;
+          const addrConfig = {
+            sourceMode: el.addrSourceSelect.value,
+            targetAddr: parseInt(el.addrTargetSelect.value, 10),
+            scopes: {
+              a: el.addrScopeA.checked,
+              aA: el.addrScopeAA.checked,
+              aL: el.addrScopeAL.checked,
+              aX: el.addrScopeAX.checked,
+              bFS: el.addrScopeBFS.checked
+            }
+          };
 
           const parsedRows = [];
           const csvRows = [];
+          const detectedAddrScopes = new Map();
           let skippedLines = 0;
           let skippedRxCount = 0;
           let validCount = 0;
           let errorCount = 0;
           let fixedCount = 0;
           let ibisHexFixedCount = 0;
+          let addressChangedCount = 0;
           let timingAdjustedCount = 0;
           let generatedFrameCount = 0;
 
@@ -1118,22 +1269,22 @@
             const ds021aCheck = validateAndFixDs021aLength(bytes, fixIbisHexLength);
             if (ds021aCheck.fixed) ibisHexFixedCount++;
 
+            // IBIS-Adressierung auf Wunsch umsetzen (inkl. XOR-Anpassung)
+            const addrRemap = applyAddressRemap(bytes, direction, addrConfig);
+            if (addrRemap.detectedAddr !== null) {
+              if (!detectedAddrScopes.has(addrRemap.detectedAddr)) {
+                detectedAddrScopes.set(addrRemap.detectedAddr, new Set());
+              }
+              detectedAddrScopes.get(addrRemap.detectedAddr).add(addrRemap.detectedScope);
+            }
+            if (addrRemap.changed) addressChangedCount++;
+
             // VDV-300-Validierung: Vorletztes Byte muss 0x0D (<CR>) sein, letztes Byte = XOR-Prüfsumme
             const hasCrBeforeChecksum = bytes[bytes.length - 2] === 0x0D;
             const actualCrc = bytes[bytes.length - 1];
             const expectedCrc = calculateVdvChecksum(bytes.slice(0, bytes.length - 1));
             let crcValid = hasCrBeforeChecksum && (actualCrc === expectedCrc);
-            let wasFixed = ds021aCheck.fixed;
-
-            if (!crcValid && hasCrBeforeChecksum && autoFixCrc) {
-              bytes[bytes.length - 1] = expectedCrc;
-              crcValid = true;
-              wasFixed = true;
-              fixedCount++;
-            }
-
-            const syntaxValid = crcValid && ds021aCheck.valid;
-            if (syntaxValid) validCount++;
+            let wasFixed = ds021aCheck.fixed || addrRemap.changed;
             else errorCount++;
 
             // Exaktes 8-Bit-Telegramm für Spalte 6 erzeugen!
@@ -1251,6 +1402,7 @@
               crcValid: syntaxValid,
               rawCrcValid: crcValid,
               ds021aCheck,
+              addrRemap,
               wasFixed,
               generatedFrame,
               decodedText,
@@ -1274,22 +1426,37 @@
           state.currentPage = 1;
           state.selectedRowIndex = null;
 
+          // Erkannte Adressen im Log anzeigen
+          if (detectedAddrScopes.size > 0) {
+            const addrList = [...detectedAddrScopes.keys()]
+              .sort((a, b) => a - b)
+              .map((a) => formatIbisAddrLabel(a))
+              .join(', ');
+            el.detectedAddressesHint.textContent = `Im Log: Adr. ${addrList}`;
+            el.detectedAddressesHint.title = [...detectedAddrScopes.entries()]
+              .sort((a, b) => a[0] - b[0])
+              .map(([a, scopes]) => `Adr. ${formatIbisAddrLabel(a)}: ${[...scopes].join(', ')}`)
+              .join(' | ');
+          } else {
+            el.detectedAddressesHint.textContent = '';
+            el.detectedAddressesHint.title = '';
+          }
+
           // Format-Badge aktualisieren
           el.detectedFormatBadge.classList.remove('hidden');
+          const badgeExtras = [];
+          if (skippedRxCount > 0) badgeExtras.push(`${skippedRxCount}× RX gefiltert`);
+          if (addressChangedCount > 0) badgeExtras.push(`${addressChangedCount}× Adr. ➔ ${formatIbisAddrLabel(addrConfig.targetAddr)}`);
+          if (ibisHexFixedCount > 0) badgeExtras.push(`${ibisHexFixedCount}× IBIS-Hex`);
+          if (timingAdjustedCount > 0) badgeExtras.push(`${timingAdjustedCount}× Timing`);
+
           if (activeFormat === 'txrx') {
-            const extras = [];
-            if (skippedRxCount > 0) extras.push(`${skippedRxCount}× RX gefiltert`);
-            if (ibisHexFixedCount > 0) extras.push(`${ibisHexFixedCount}× IBIS-Hex korrigiert`);
-            if (timingAdjustedCount > 0) extras.push(`${timingAdjustedCount}× Timing geschützt`);
-            el.detectedFormatText.textContent = `PAPIS / [IBI] TX/RX-Log${extras.length ? ' · ' + extras.join(' · ') : ''}`;
+            el.detectedFormatText.textContent = `PAPIS / [IBI] TX/RX-Log${badgeExtras.length ? ' · ' + badgeExtras.join(' · ') : ''}`;
           } else if (activeFormat === 'ascii') {
-            el.detectedFormatText.textContent = generatedFrameCount > 0
-              ? `Klartext-Log · ${generatedFrameCount.toLocaleString('de-DE')}× <CR>+XOR ergänzt`
-              : 'Klartext-Log erkannt';
+            if (generatedFrameCount > 0) badgeExtras.unshift(`${generatedFrameCount.toLocaleString('de-DE')}× <CR>+XOR`);
+            el.detectedFormatText.textContent = `Klartext-Log${badgeExtras.length ? ' · ' + badgeExtras.join(' · ') : ''}`;
           } else {
-            el.detectedFormatText.textContent = ibisHexFixedCount > 0
-              ? `Hex-Log · ${ibisHexFixedCount}× DS021a IBIS-Hex korrigiert`
-              : 'Hex-Log erkannt';
+            el.detectedFormatText.textContent = `Hex-Log${badgeExtras.length ? ' · ' + badgeExtras.join(' · ') : ''}`;
           }
 
           // Binär-Check
@@ -1304,7 +1471,7 @@
           }
 
           el.rowInspector.classList.add('hidden');
-          updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount, ibisHexFixedCount, timingAdjustedCount);
+          updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount, ibisHexFixedCount, timingAdjustedCount, addressChangedCount);
           renderTypeFilters();
           applyFiltersAndRender();
 
@@ -1319,7 +1486,7 @@
       // =========================================================================
       // 6. UI-Rendering (KPIs, Filter-Pills, Tabelle, Inspektor)
       // =========================================================================
-      function updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount = 0, ibisHexFixedCount = 0, timingAdjustedCount = 0) {
+      function updateDashboard(validCount, errorCount, fixedCount, generatedFrameCount = 0, ibisHexFixedCount = 0, timingAdjustedCount = 0, addressChangedCount = 0) {
         const rows = state.parsedRows;
         el.resultsSection.classList.remove('hidden');
         el.downloadBtn.disabled = false;
@@ -1336,6 +1503,7 @@
 
         el.statValid.textContent = validCount.toLocaleString('de-DE');
         const fixNotes = [];
+        if (addressChangedCount > 0) fixNotes.push(`${addressChangedCount}× Adr.-Wechsel`);
         if (ibisHexFixedCount > 0) fixNotes.push(`${ibisHexFixedCount}× IBIS-Hex`);
         if (timingAdjustedCount > 0) fixNotes.push(`${timingAdjustedCount}× Timing`);
         if (generatedFrameCount > 0) fixNotes.push(`${generatedFrameCount}× <CR>+XOR`);
@@ -1476,9 +1644,12 @@
 
         if (row.crcValid) {
           const notes = [];
+          if (row.addrRemap && row.addrRemap.changed) {
+            notes.push(`Adresse geändert: ${formatIbisAddrLabel(row.addrRemap.fromAddr)} ➔ ${formatIbisAddrLabel(row.addrRemap.toAddr)}`);
+          }
           if (row.ds021aCheck && row.ds021aCheck.checked) notes.push(row.ds021aCheck.info);
           if (row.generatedFrame) notes.push('<CR> + XOR automatisch ergänzt');
-          else if (row.wasFixed && !row.ds021aCheck.fixed) notes.push(`CRC repariert von 0x${toHexByte(row.originalCrc)}`);
+          else if (row.wasFixed && !row.ds021aCheck.fixed && !(row.addrRemap && row.addrRemap.changed)) notes.push(`CRC repariert von 0x${toHexByte(row.originalCrc)}`);
           const extraText = notes.length ? ` · ${escapeHtml(notes.join(' · '))}` : '';
           el.inspectorCrc.innerHTML = `<span class="text-emerald-400 font-semibold">Gültig</span> · &lt;CR&gt; (0x0D) vorhanden · Prüfzeichen: <span class="text-sky-300">0x${toHexByte(row.actualCrc)}</span>${extraText}`;
         } else if (!row.hasCrBeforeChecksum) {
@@ -1693,8 +1864,21 @@
       });
 
       // Optionen live neu berechnen, wenn bereits ein Log geladen ist
-      [el.inputFormatMode, el.txRxMode, el.timestampMode, el.fixIbisHexLength, el.enforceBaudTiming, el.convertUmlautsToDin, el.autoFixCrc, el.markErrorsInCsv].forEach((ctrl) => {
+      function updateAddressControlsState() {
+        const isActive = el.addrSourceSelect.value !== 'none';
+        el.addrTargetSelect.disabled = !isActive;
+        el.addrScopeGroup.classList.toggle('opacity-50', !isActive);
+      }
+      updateAddressControlsState();
+
+      [
+        el.inputFormatMode, el.txRxMode, el.timestampMode,
+        el.addrSourceSelect, el.addrTargetSelect,
+        el.addrScopeA, el.addrScopeAA, el.addrScopeAL, el.addrScopeAX, el.addrScopeBFS,
+        el.fixIbisHexLength, el.enforceBaudTiming, el.convertUmlautsToDin, el.autoFixCrc, el.markErrorsInCsv
+      ].forEach((ctrl) => {
         ctrl.addEventListener('change', () => {
+          updateAddressControlsState();
           if (state.rawInputText) {
             processLog(state.rawInputText);
             showToast('Einstellungen angewendet und CSV aktualisiert.', 'info');
