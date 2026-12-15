@@ -62,7 +62,7 @@
             <div class="flex flex-wrap items-center gap-2 mb-2.5">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                Version 5.3 · VDV 300 / IBIS
+                Version 5.4 · VDV 300 / IBIS
               </span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
@@ -1285,6 +1285,16 @@
             const expectedCrc = calculateVdvChecksum(bytes.slice(0, bytes.length - 1));
             let crcValid = hasCrBeforeChecksum && (actualCrc === expectedCrc);
             let wasFixed = ds021aCheck.fixed || addrRemap.changed;
+
+            if (!crcValid && hasCrBeforeChecksum && autoFixCrc) {
+              bytes[bytes.length - 1] = expectedCrc;
+              crcValid = true;
+              wasFixed = true;
+              fixedCount++;
+            }
+
+            const syntaxValid = crcValid && ds021aCheck.valid;
+            if (syntaxValid) validCount++;
             else errorCount++;
 
             // Exaktes 8-Bit-Telegramm für Spalte 6 erzeugen!
@@ -1811,6 +1821,7 @@
       // Tabs umschalten
       el.tabFileBtn.addEventListener('click', () => {
         el.dropZone.classList.remove('hidden');
+        el.dropZone.classList.add('flex');
         el.pasteZone.classList.add('hidden');
         el.pasteZone.classList.remove('flex');
         el.tabFileBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
@@ -1819,10 +1830,12 @@
 
       el.tabPasteBtn.addEventListener('click', () => {
         el.dropZone.classList.add('hidden');
+        el.dropZone.classList.remove('flex');
         el.pasteZone.classList.remove('hidden');
         el.pasteZone.classList.add('flex');
         el.tabPasteBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm transition-all';
         el.tabFileBtn.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        el.rawLogInput.focus();
       });
 
       // Datei-Input & Drag-and-Drop
